@@ -14,6 +14,11 @@ pages:
   - privacypolicy
   
 posts:
+  - title: "Topic or Queue?"
+    uri: topic-or-queue
+    createdAt: 2026-12-06
+    summary: "When to use each in event-driven systems."
+    tags: Architecture,Event-Driven,Design Patterns
   - title: "Mistakes Are a Human Feature"
     uri: mistakes-are-human-feature
     createdAt: 2026-11-15

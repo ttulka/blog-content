@@ -1,0 +1,41 @@
+<p>A long time ago, I wrote a <a href="/events-vs-commands-in-ddd/">post</a> on message semantics in service communication: <em>events</em> broadcast a state change that has already happened within a domain service, whereas <em>commands</em> request a specific action to be performed in the future.</p>
+
+<p>These two message types map directly to distinct messaging channels: <em>topics</em> for events, and <em>queues</em> for commands. A <strong>topic</strong> broadcasts messages to multiple subscribers, while a <strong>queue</strong> delivers each message to a single consumer.</p>
+
+<p class="center"><img src="https://raw.githubusercontent.com/ttulka/blog-assets/master/topic-or-queue/topic-or-queue-1.png" alt="Topic or Queue?" /></p>
+
+<p>Sounds straightforward, right? Unfortunately, there are a few traps.</p>
+
+<p>First, this definition works at the domain level of abstraction. Practical patterns like fan-out often combine multiple underlying primitives (topics, queues, routing rules) purely for their technical properties. Conceptually, you should treat such constructs as a single logical channel (a topic or a queue).</p>
+
+<p>Second, message brokers use inconsistent terminology. Vendors use different names, such as “topic”, “exchange”, or “stream”, for mechanisms that often serve similar concepts. The challenge is to map the abstract concept of topics and queues cleanly to those vendor-specific primitives.</p>
+
+<p>Finally, telling events and commands apart in business code isn’t always that easy either.</p>
+
+<p>As a rule of thumb, use a topic by default. Events are more common than commands, and you usually know when a command or query is explicitly needed. When in doubt, go with a topic. Moreover, most message brokers create persistent subscriptions on topics, so messages aren’t lost when no consumers are online, meaning a topic with a single subscriber behaves much like a queue.</p>
+
+<p>For topic naming, a simple hierarchy works well in most systems: <i>&lt;domain&gt;.[&lt;subdomain&gt;.]&lt;entity&gt;.&lt;change&gt;</i> (for example, <code>sales.order.placed</code>). The domain is always the sender’s domain, since the sender owns the event and is responsible for its definition and maintenance.</p>
+
+<p class="center"><img src="https://raw.githubusercontent.com/ttulka/blog-assets/master/topic-or-queue/topic-or-queue-2.png" alt="Topic or Queue?" /></p>
+
+<p>Because commands are sent with a specific consumer in mind, it’s advisable to include the consumer in the queue name: <i>&lt;domain&gt;.[&lt;subdomain&gt;.]&lt;entity&gt;.&lt;action&gt;.&lt;consumer&gt;</i> (for example: <code>billing.payment.collect.paypal</code>). This naming convention makes it easy to run automated checks to ensure a command isn’t accidentally consumed by the wrong service.</p>
+
+<p class="center"><img src="https://raw.githubusercontent.com/ttulka/blog-assets/master/topic-or-queue/topic-or-queue-3.png" alt="Topic or Queue?" /></p>
+
+<p>As an exercise, consider the following scenario: a user logs out of the system via the Identity service, and another service, the Audit service, needs to capture this event to track user behavior.</p>
+
+<p>At first glance, the path seems clear. A logout just happened, so you define a <code>UserLoggedOutEvent</code>. Because the Audit service is the only consumer, this looks like a one-to-one relationship, so you create a queue named <code>identity.user.logged-out.audit-service</code> to match the naming convention.</p>
+
+<p>Soon enough, you realize you’ve broken the rule: queues are for commands, not events. To fix the mismatch, you turn the event into a command, <code>AuditUserLogoutCmd</code>, explicitly instructing the Audit service to record the logout.</p>
+
+<p>But this introduces an even bigger issue: you’ve practically inverted the services' responsibilities. The Identity service now knows about the Audit service and orchestrates its behavior, stripping the Audit service of its autonomy while coupling the Identity service to an unrelated auditing concern.</p>
+
+<p class="center"><img src="https://raw.githubusercontent.com/ttulka/blog-assets/master/topic-or-queue/topic-or-queue-4.png" alt="Topic or Queue?" /></p>
+
+<p>Following the rule of thumb, you revert the command back to the event and publish it to a topic. The Identity service no longer knows the Audit service exists: both remain decoupled behind a clean contract, the event itself. Moreover, this design scales well if new consumers need to subscribe to the same event in the future.</p>
+
+<p class="center"><img src="https://raw.githubusercontent.com/ttulka/blog-assets/master/topic-or-queue/topic-or-queue-5.png" alt="Topic or Queue?" /></p>
+
+<p>This solution aligns with the core principle of event-driven architecture: decoupling through asynchronous, fire-and-forget events. In fact, original Domain-Driven Design (DDD) describes <em>domain events</em>, but no <em>domain commands</em>. Commands and queues belong inside a bounded context to coordinate internal components, not across domain boundaries. That is why events and topics make the right default.</p>
+
+<p>Happy messaging!</p>

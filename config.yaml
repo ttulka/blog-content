@@ -14,6 +14,11 @@ pages:
   - privacypolicy
   
 posts:
+  - title: "Revisiting 2026"
+    uri: revisiting-2026
+    createdAt: 2026-12-28
+    summary: "2026 is almost over, and it's finally time to look back at my predictions to see what I got right and where I missed."
+    tags: AI,Tech,Predictions
   - title: "Topic or Queue?"
     uri: topic-or-queue
     createdAt: 2026-12-06

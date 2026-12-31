@@ -14,6 +14,11 @@ pages:
   - privacypolicy
   
 posts:
+  - title: "Predictions for 2027"
+    uri: predictions-for-2027
+    createdAt: 2026-12-31
+    summary: "Let's roll the dice and read the tea leaves."
+    tags: AI,Tech,Predictions  
   - title: "Revisiting 2026"
     uri: revisiting-2026
     createdAt: 2026-12-28
